@@ -565,7 +565,7 @@ function bkOld(){var b=localStorage.getItem('hn_bk');return!b||(new Date(today)-
 function bf(){var f=new File([JSON.stringify({v:1,t:new Date().toISOString(),d:PM?REAL:D})],'naplo-mentes-'+today+'.json',{type:'application/json'});try{localStorage.setItem('hn_bk',today)}catch(e){}
  if(fsave(f)){}else if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(function(){});else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}render()}
 function rf(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var msg;try{var o=JSON.parse(r.result),d=o.d||o,n=0,t=Date.now();for(var k in d){if(!d[k]||typeof d[k]!='object')continue;var l=D[k];if(!l||(d[k].u||0)>(l.u||0)){D[k]=d[k];D[k].u=D[k].u||t;dirty[k]=1;n++}}save();sched();msg=n+' nap/tétel betöltve a fájlból.'}catch(e){msg='Hibás mentésfájl.'}render();var b=document.getElementById('bk');if(b)b.value=msg};r.readAsText(f)}
-var VER='v101',UPD=false;try{var pv=localStorage.getItem('hn_v');if(pv&&pv!=VER)UPD=true;localStorage.setItem('hn_v',VER)}catch(e){}
+var VER='v103',UPD=false;try{var pv=localStorage.getItem('hn_v');if(pv&&pv!=VER)UPD=true;localStorage.setItem('hn_v',VER)}catch(e){}
 function cvt(v){return '<div style="display:flex;gap:6px;margin-bottom:10px">'+[['week','Hét'],['month','Hónap']].map(function(t){return '<button class="sm" style="flex:1;'+(v==t[0]?'background:var(--ac);color:#fff;border-color:var(--ac)':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div>'}
 var jid='',jstt='';
 function JL(){return(D['0-munka']&&D['0-munka'].p)||[]}
@@ -2933,4 +2933,55 @@ var _vs100=vSum;vSum=function(){if(PM&&view=='pq'){try{return vPQ()}catch(e){ret
 /* ===== v100 ===== */
 /* ===== v101 ===== */
 /* áttekintési javítások: kompaktabb Nap-sávok, Autós fejléc-csík (módosítva a v94/v95/v96 blokkokban) */
+/* ===== v102 ===== */
+/* Magán: egyszerű nézet (alapból be) */
+function pmSimple(){return PM&&TH.ps!='0'}
+var _BAR102=BAR;BAR=function(){var b=_BAR102.apply(this,arguments);return pmSimple()?b.filter(function(x){return x!='pn'}):b};
+var _mo102=moreOpen;moreOpen=function(){_mo102.apply(this,arguments);if(pmSimple()){var m=document.getElementById('mob');if(m&&!m.querySelector('.pn102')){var b=document.createElement('button');b.className='mrow pn102';b.setAttribute('onclick',"moreClose();go('pn')");b.innerHTML='<span>📝</span>Jegyzet és emlékeztetők';var t=m.querySelector('b');t&&t.nextSibling?m.insertBefore(b,t.nextSibling):m.appendChild(b);iconify(m)}}};
+function acWrap(c,h,t,open){c.dataset.ac=1;c.classList.add('ac99');var b=document.createElement('div');b.className='acb';while(h.nextSibling)b.appendChild(h.nextSibling);c.appendChild(b);h.classList.add('ach');h.onclick=function(){var s=c.classList.toggle('shut');AC99[t]=s?0:1;try{localStorage.setItem('hn_ac99',JSON.stringify(AC99))}catch(e){}};if(!open)c.classList.add('shut')}
+var ACC={day:/^(Heti összefoglaló|Jegyzet)$/,sum:/^(Idén és tavaly|.*bevétele)$/};
+var _ac102=acApply;acApply=function(){_ac102.apply(this,arguments);if(!pmSimple()||(view!='day'&&view!='sum'))return;var v=document.getElementById('v');if(!v)return;[].slice.call(v.children).forEach(function(c){if(!c.classList.contains('card')||c.dataset.ac)return;var h=c.firstElementChild,t=h&&h.tagName=='H3'?h.textContent.trim():'';
+ if(view=='day'&&((t=='Mai összefoglaló'&&!/lejár|esedékes|Figyelem|⚠/.test(c.innerText||''))||/^☁?\s*Időjárás:/.test((c.innerText||'').trim()))){c.style.display='none';c.dataset.ac='x';return}
+ if(!t||!ACC[view].test(t))return;acWrap(c,h,t,AC99[t]!=null?AC99[t]:0)})};
+function pmTg(k){TH[k]=TH[k]=='0'?'1':'0';thsave();render()}
+var _vSet102=vSet;vSet=function(){var h=_vSet102.apply(this,arguments);if(PM&&!PMD&&typeof h=='string'&&h.indexOf('pms102')<0){var on=TH.ps!='0';h+='<div class="card" id="pms102"><h3>Nézet</h3><div style="display:flex;justify-content:space-between;align-items:center"><span>Egyszerű nézet<div class="mut" style="font-size:12px">Kevesebb kártya a Nap és Összes. oldalon, a Jegyzet a Több menübe kerül</div></span><button class="sm" style="'+(on?'background:var(--ac);color:#fff;border-color:var(--ac)':'')+'" onclick="pmTg(\'ps\')">'+(on?'Be':'Ki')+'</button></div></div>'}return h};
+/* ===== v102 ===== */
+/* ===== v103 ===== */
+/* Munka → Magán: pipálható „Magánba másol” */
+function jobMg(id,on){var z=w('0-munka');(z.p||[]).forEach(function(j){if(j.id==id)j.mg=on?1:0});save();toast(on?'Jelölve: a Magán módba belépéskor átmásolódik':'Levéve: a Magán módban eltűnik a másolat');render()}
+var _jr103=jr;jr=function(j){var h=_jr103(j),s=jstat(j.id),i=h.lastIndexOf('<div style="margin-top:8px">'),lb='<label style="display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--ln);border-radius:12px"><input type="checkbox" style="width:auto"'+(j.mg==1?' checked':'')+' onchange="jobMg(\''+j.id+'\',this.checked)"><span style="flex:1">Bevétel másolása a Magánba'+(s.i>0?' <b>('+ft(s.i)+')</b>':'')+'<div class="mut" style="font-size:12px">A Magán módba belépéskor kerül át, és követi a bevétel változását.</div></span></label>';return i<0?h:h.slice(0,i)+lb+h.slice(i)};
+function jobInc(id){var s=0,d='';for(var k in BIG){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;var x=BIG[k];(x&&x.inc||[]).forEach(function(e){if(e.j==id){s+=e.a||0;if(k>d)d=k}})}return{a:s,d:d}}
+function pmJobs(){if(!PM||PMD||!BIG)return 0;var jobs=((BIG['0-munka']||{}).p)||[],idx=(D['0-mgj']||{}).m||{},ch=0,q=null,T=function(){if(!q){q=w('0-mgj');q.m=q.m||{}}return q};
+ jobs.forEach(function(j){var on=j.mg==1,ix=idx[j.id];
+  if(on){var t=jobInc(j.id);if(!(t.a>0))return;
+   if(ix){var e=D[ix.k]?fx(D[ix.k]).inc.filter(function(e){return e.jid==j.id})[0]:null;if(e&&e.a!=t.a){var dd=w(ix.k);fx(dd).inc.forEach(function(e2){if(e2.jid==j.id){e2.a=t.a;e2.m='Munka: '+j.n}});T().m[j.id]={k:ix.k,a:t.a};ch++}return}
+   var k=t.d||today,dd2=w(k);fx(dd2);dd2.inc.push({a:t.a,m:'Munka: '+j.n,c:'Munka',jid:j.id});T().m[j.id]={k:k,a:t.a};ch++}
+  else if(ix){if(D[ix.k]){var d3=w(ix.k);fx(d3);d3.inc=d3.inc.filter(function(e){return e.jid!=j.id})}delete T().m[j.id];ch++}});
+ if(ch){save();sd();toast(ch+' bevétel frissítve a munkákból')}return ch}
+var _pe103=pmEnter;pmEnter=function(){var r=_pe103.apply(this,arguments);try{pmJobs()}catch(e){}return r};
+/* javítás → Magán + állampapír számla */
+function repMg(id,on){var z=w('0-jav');(z.l||[]).forEach(function(r){if(r.id==id)r.mg=on?1:0});save();toast(on?'Jelölve: Magán módba belépéskor átmásolódik':'Levéve');render()}
+var _rr103=rpRec;rpRec=function(id){var z=w('0-jav'),r=(z.l||[]).filter(function(e){return e.id==id})[0],n0=r?fx(w(r.d)).inc.length:0;_rr103(id);if(r&&r.rec){var x=w(r.d);if(x.inc.length>n0)x.inc[x.inc.length-1].rj=r.id;save()}};
+var _vr103=vRep;vRep=function(){var h=_vr103.apply(this,arguments);if(PM)return h;var L=rpL();return h.replace(/<button class="sm" onclick="rpDel\('([^']+)'\)">/g,function(m,id){var r=L.filter(function(e){return e.id==id})[0];if(!r||!r.rec)return m;return '<label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" style="width:auto"'+(r.mg==1?' checked':'')+' onchange="repMg(\''+id+'\',this.checked)">Magánba</label>'+m})};
+function rjInc(id){var s=0,d='';for(var k in BIG){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;((BIG[k]||{}).inc||[]).forEach(function(e){if(e.rj==id){s+=e.a||0;if(k>d)d=k}})}return{a:s,d:d}}
+pmJobs=function(){if(!PM||PMD||!BIG)return 0;var items=[];(((BIG['0-munka']||{}).p)||[]).forEach(function(j){items.push({id:j.id,n:j.n,mg:j.mg,t:jobInc(j.id)})});(((BIG['0-jav']||{}).l)||[]).forEach(function(r){items.push({id:'r'+r.id,n:r.m||r.c,mg:r.mg,t:rjInc(r.id)})});
+ var idx=(D['0-mgj']||{}).m||{},ch=0,q=null,T=function(){if(!q){q=w('0-mgj');q.m=q.m||{}}return q},upd=function(k,id,f){var dd=w(k);fx(dd);dd.inc.forEach(function(e){if(e.jid==id)f(e)})};
+ items.forEach(function(j){var ix=idx[j.id];
+  if(j.mg==1){var t=j.t;if(!(t.a>0))return;
+   if(ix){var ex=D[ix.k]?fx(D[ix.k]).inc.filter(function(e){return e.jid==j.id})[0]:null;if(ex&&ex.a!=t.a){upd(ix.k,j.id,function(e){e.a=t.a;e.m='Munka: '+j.n});T().m[j.id]={k:ix.k,a:t.a};ch++}return}
+   var k=t.d||today,dd=w(k);fx(dd);dd.inc.push({a:t.a,m:'Munka: '+j.n,c:'Munka',jid:j.id});T().m[j.id]={k:k,a:t.a};ch++}
+  else if(ix){if(D[ix.k]){var d3=w(ix.k);fx(d3);d3.inc=d3.inc.filter(function(e){return e.jid!=j.id})}delete T().m[j.id];ch++}});
+ if(ch){save();sd();toast(ch+' bevétel frissítve a munkákból')}return ch};
+/* állampapír vásárlás számláról */
+function pacL(){return vgL().filter(function(a){return a.t!='t'&&(!a.c||a.c=='HUF')})}
+function pacAdj(id,d){var z=w('0-pvag'),a=(z.a||[]).filter(function(x){return x.id==id})[0];if(a){a.v=Math.max(0,(a.v||0)+d);return a}}
+var _pa103=paAdd;paAdd=function(){var sel=document.getElementById('pa_ac'),ac=sel?sel.value:'',a=parseFloat((document.getElementById('pa_a')||{}).value),eid=(document.getElementById('pa_id')||{}).value,old=eid?paL().filter(function(b){return b.id==eid})[0]:null,n0=paL().length,oa=old?old.a:0,oc=old?old.ac:'';
+ _pa103();var L=paL(),b=eid?L.filter(function(x){return x.id==eid})[0]:(L.length>n0?L[L.length-1]:null);if(!b||!(a>0))return;
+ if(eid){if(oc&&(oc!=ac||oa!=a))pacAdj(oc,oa);if(ac&&(ac!=oc||oa!=a))pacAdj(ac,-a);if(!ac&&oc&&oc==b.ac){}}else if(ac)pacAdj(ac,-a);
+ b.ac=ac||'';var z=w('0-pap');save();vgSnap();toast(ac?'Levonva a számláról':'Mentve');render()};
+var _pd103=paDel;paDel=function(id){var b=paL().filter(function(x){return x.id==id})[0],ac=b&&b.ac,a=b&&b.a;var n=paL().length;_pd103(id);if(ac&&paL().length<n){if(confirm('Visszaírod az összeget a számlára ('+ft(a)+')?')){pacAdj(ac,a);save();vgSnap();render()}}};
+var _vp103=vPA;vPA=function(){var h=_vp103.apply(this,arguments),A=pacL(),sx='width:100%;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;box-sizing:border-box;margin-top:6px',o='<option value="">Számla: nincs levonás</option>'+A.map(function(a){return '<option value="'+a.id+'">'+esc(a.n)+' ('+ft(a.v)+')</option>'}).join('');
+ return h.replace('<label class="mut" style="display:block;margin-top:8px;font-size:12px">Vásárlás dátuma</label>','<label class="mut" style="display:block;margin-top:8px;font-size:12px">Melyik számláról vásárolod?</label><select id="pa_ac" style="'+sx+'">'+o+'</select><label class="mut" style="display:block;margin-top:8px;font-size:12px">Vásárlás dátuma</label>').replace(/<div class="pad mut">Vásárlás: ([^<]*)<\/div>/g,function(m){return m})};
+var _pe103b=paEdit;paEdit=function(id){_pe103b(id);var b=paL().filter(function(x){return x.id==id})[0],s=document.getElementById('pa_ac');if(s&&b)s.value=b.ac||''};
+/* ===== v103 ===== */
 </script></body></html>
