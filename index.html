@@ -568,7 +568,7 @@ function bkOld(){var b=localStorage.getItem('hn_bk');return!b||(new Date(today)-
 function bf(){var f=new File([JSON.stringify({v:1,t:new Date().toISOString(),d:PM?REAL:D})],'naplo-mentes-'+today+'.json',{type:'application/json'});try{localStorage.setItem('hn_bk',today)}catch(e){}
  if(fsave(f)){}else if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(function(){});else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}render()}
 function rf(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var msg;try{var o=JSON.parse(r.result),d=o.d||o,n=0,t=Date.now();for(var k in d){if(!d[k]||typeof d[k]!='object')continue;var l=D[k];if(!l||(d[k].u||0)>(l.u||0)){D[k]=d[k];D[k].u=D[k].u||t;dirty[k]=1;n++}}save();sched();msg=n+' nap/tétel betöltve a fájlból.'}catch(e){msg='Hibás mentésfájl.'}render();var b=document.getElementById('bk');if(b)b.value=msg};r.readAsText(f)}
-var VER='v104',UPD=false;try{var pv=localStorage.getItem('hn_v');if(pv&&pv!=VER)UPD=true;localStorage.setItem('hn_v',VER)}catch(e){}
+var VER='v105',UPD=false;try{var pv=localStorage.getItem('hn_v');if(pv&&pv!=VER)UPD=true;localStorage.setItem('hn_v',VER)}catch(e){}
 function cvt(v){return '<div style="display:flex;gap:6px;margin-bottom:10px">'+[['week','Hét'],['month','Hónap']].map(function(t){return '<button class="sm" style="flex:1;'+(v==t[0]?'background:var(--ac);color:#fff;border-color:var(--ac)':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div>'}
 var jid='',jstt='';
 function JL(){return(D['0-munka']&&D['0-munka'].p)||[]}
@@ -3183,4 +3183,61 @@ function flTg(){TH.fl=TH.fl?0:1;thsave();ap();render()}
 var _ap103k=ap;ap=function(){var r=_ap103k.apply(this,arguments);try{document.documentElement.classList.toggle('flat',!!TH.fl)}catch(e){}return r};
 var _vd103k=vDes;vDes=function(){var h=_vd103k.apply(this,arguments);if(typeof h!='string'||h.indexOf('fl103')>=0)return h;var t='<div class="card" id="fl103"><h3>Letisztult (profi) megjelenés</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Lapos kártyák, vékony vonalak<div class="mut" style="font-size:12px">Nincs színátmenet és árnyék, egyszínű fejléc, egységes számjegyek. Bármelyik témával használható.</div></span><button class="sm" style="'+(TH.fl?'background:var(--ac);color:#fff;border-color:var(--ac)':'')+'" onclick="flTg()">'+(TH.fl?'Be':'Ki')+'</button></div></div>',i=h.indexOf('Stílus témák');if(i<0)return t+h;var j=h.lastIndexOf('<div class="card"',i);return h.slice(0,j)+t+h.slice(j)};
 /* ===== v103 ===== */
+
+/* ===== v105: hangjegyzet, hangok, munkamód, „ezt már csináltad” ===== */
+(function(){
+var st=document.createElement('style');st.textContent='#wm{position:fixed;inset:0;z-index:9989;background:var(--bg);color:var(--tx);overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 30px)}#wm>div{max-width:560px;margin:0 auto}.wb{display:block;width:100%;padding:18px;margin-top:10px;border:1px solid var(--ln);border-radius:16px;background:var(--card);color:var(--tx);font-family:inherit;font-size:18px;font-weight:700;text-align:center;text-decoration:none}.wb.go{background:var(--ac);border-color:var(--ac);color:#fff}.wb.rec{background:#c62828;color:#fff}.vn{display:flex;gap:8px;align-items:center;margin-top:8px}.vn audio{flex:1;min-width:0;height:36px}#kp{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:10001;background:var(--card);color:var(--tx);border:2px solid var(--ac);border-radius:14px;padding:10px 12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}#cel{position:fixed;inset:0;z-index:10002;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.75);color:#fff;font-size:22px;font-weight:700;text-align:center;padding:20px}#cel b{font-size:44px;margin-top:8px}';document.head.appendChild(st);
+function job(id){return JL().filter(function(j){return j.id==id})[0]}
+function cust(j){return CL().filter(function(c){return c.id==j.cu||c.n==j.c})[0]||{}}
+
+/* hangok: a készüléken készülnek, nem kell hangfájl */
+var AC=null;
+function snd(k){var m=TH.snd||'soft';if(m=='off')return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!='running')AC.resume();
+ var N=k=='done'?[523,659,784,1047]:k=='rec'?[880]:[440];
+ N.forEach(function(f,i){var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*(m=='rat'?.055:.11),d=m=='rat'?.035:.22;o.type=m=='rat'?'square':'sine';o.frequency.value=m=='rat'?180+i*40:f;g.gain.setValueAtTime(m=='rat'?.12:.14,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)})}catch(e){}}
+window.sndSet=function(v){TH.snd=v;thsave();snd('done');render()};
+var _vs=vSet;vSet=function(){var h=_vs.apply(this,arguments);if(!PM&&typeof h=='string'&&h.indexOf('snd105')<0){var c=TH.snd||'soft';h+='<div class="card" id="snd105"><h3>Hangok</h3><div style="display:flex;gap:6px">'+[['soft','Visszafogott'],['rat','Racsni'],['off','Néma']].map(function(a){return '<button class="sm" style="flex:1;'+(c==a[0]?'background:var(--ac);color:#fff':'')+'" onclick="sndSet(\''+a[0]+'\')">'+a[1]+'</button>'}).join('')+'</div></div>'}return h};
+
+/* munka kész */
+function celebrate(j){snd('done');hap('ok');var s=jstat(j.id),o=document.createElement('div');o.id='cel';o.innerHTML='✓ Munka kész<div style="font-size:16px;font-weight:400">'+esc(j.n)+'</div>'+(s.i?'<b></b>':'');o.onclick=function(){o.remove()};document.body.appendChild(o);
+ var b=o.querySelector('b');if(b){var t0=performance.now();(function f(t){var p=Math.max(0,Math.min(1,(t-t0)/900));b.textContent=ft(Math.round(s.i*p));if(p<1)requestAnimationFrame(f)})(t0)}
+ setTimeout(function(){o.remove()},2600)}
+var _jd=jd;jd=function(id){var j=job(id),was=j&&j.st=='kész';_jd(id);if(j&&!was)celebrate(job(id)||j)};
+
+/* hangjegyzet (ezen az eszközön tárolva) */
+function vdb(){return new Promise(function(ok,no){var r=indexedDB.open('hn_voice',1);r.onupgradeneeded=function(){r.result.createObjectStore('v',{keyPath:'id'}).createIndex('j','j')};r.onsuccess=function(){ok(r.result)};r.onerror=no})}
+function vtx(mode,fn){return vdb().then(function(db){return new Promise(function(ok,no){var t=db.transaction('v',mode),q=fn(t.objectStore('v'));t.oncomplete=function(){ok(q.result)};t.onerror=t.onabort=no})})}
+var REC=null,URLS={};
+function vfill(){document.querySelectorAll('[data-vn]').forEach(function(el){var j=el.dataset.vn;vtx('readonly',function(s){return s.index('j').getAll(j)}).then(function(l){el.innerHTML=l.sort(function(a,b){return a.t-b.t}).map(function(v){var u=URLS[v.id]||(URLS[v.id]=URL.createObjectURL(v.b));return '<div class="vn"><span class="mut">'+new Date(v.t).toLocaleDateString('hu-HU',{month:'short',day:'numeric'})+'</span><audio controls preload="metadata" src="'+u+'"></audio><button class="sm" aria-label="Törlés" onclick="vDel(\''+v.id+'\')">✕</button></div>'}).join('')}).catch(function(){})})}
+function recBtns(){document.querySelectorAll('[data-rec]').forEach(function(b){var on=REC&&REC.j==b.dataset.rec;b.textContent=on?'■ Felvétel leállítása':'🎙 Hangjegyzet';b.classList.toggle('rec',!!on);b.style.background=on?'#c62828':''})}
+window.vDel=function(id){if(!confirm('Törlöd a hangjegyzetet?'))return;vtx('readwrite',function(s){return s.delete(id)}).then(vfill)};
+window.vRec=function(j){if(REC){if(REC.r)REC.r.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){toast('Ez a böngésző nem tud hangot felvenni');return}
+ REC={j:j};navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){var r=new MediaRecorder(st),ch=[];REC.r=r;r.ondataavailable=function(e){ch.push(e.data)};r.onstop=function(){st.getTracks().forEach(function(t){t.stop()});var id=Date.now().toString(36);REC=null;recBtns();vtx('readwrite',function(s){return s.put({id:id,j:j,t:Date.now(),b:new Blob(ch,{type:r.mimeType})})}).then(function(){toast('Hangjegyzet mentve');vfill()},function(){toast('A mentés nem sikerült')})};snd('rec');r.start();recBtns()}).catch(function(){REC=null;toast('Engedélyezd a mikrofont a felvételhez')})};
+var _jx=jx;jx=function(id){_jx(id);if(!job(id))vtx('readonly',function(s){return s.index('j').getAllKeys(id)}).then(function(k){k.forEach(function(i){vtx('readwrite',function(s){return s.delete(i)})})})};
+
+/* ezt már csináltad */
+function past(name,skip){var n=(name||'').trim().toLowerCase();if(n.length<3)return '';var c=CL().filter(function(c){return(c.n||'').toLowerCase()==n})[0];
+ var L=JL().filter(function(j){return j.id!=skip&&((j.c||'').toLowerCase()==n||(c&&j.cu==c.id))}).sort(function(a,b){return(b.s||'').localeCompare(a.s||'')});if(!L.length)return '';
+ return '<b>Itt már jártál ('+L.length+'×)</b>'+L.slice(0,3).map(function(j){var s=jstat(j.id);return '<div class="mut">'+(j.s?fd(j.s)+' · ':'')+esc(j.n)+(s.i?' · '+ft(s.i):'')+'</div>'}).join('')}
+var kt;
+document.addEventListener('input',function(e){var t=e.target;if(PM||!t.closest||!(t.id=='jfc'||t.closest('#jq')))return;var h=past(t.value);if(!h)return;var o=document.getElementById('kp')||document.body.appendChild(document.createElement('div'));o.id='kp';o.innerHTML=h;o.onclick=function(){o.remove()};clearTimeout(kt);kt=setTimeout(function(){o.remove()},6000)});
+
+/* munkamód */
+var WM='';
+function wmDraw(){var o=document.getElementById('wm'),j=job(WM);if(!j){wmClose();return}if(!o){o=document.createElement('div');o.id='wm';document.body.appendChild(o)}
+ var c=cust(j),ph=(j.p||c.ph||'').replace(/[^+\d]/g,''),ad=j.a||c.ad||'',dn=j.st=='kész',h=past(j.c,j.id),s=jstat(j.id);
+ var msg='Kedves '+(j.c||'Ügyfelünk')+'! Elkészült a munka: '+j.n+'.'+(s.i?' Összeg: '+ft(s.i)+'.':'')+' Köszönjük! 4GoTherm';
+ o.innerHTML='<div><button class="sm" onclick="wmClose()">‹ Vissza</button><h2 style="margin:12px 0 2px">'+esc(j.n)+(dn?' ✓':'')+'</h2><div class="mut">'+esc([j.c,ad].filter(Boolean).join(' · '))+'</div>'+(j.l?'<p>'+esc(j.l)+'</p>':'')+(h?'<div class="card" style="margin-top:10px">'+h+'</div>':'')
+ +(ph?'<a class="wb" href="tel:'+ph+'">📞 Hívás</a>':'')+(ad?'<a class="wb" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr='+encodeURIComponent(ad)+'">🧭 Navigáció</a>':'')
+ +'<label class="wb">📷 Fotó előtte<input type="file" accept="image/*" capture="environment" hidden onchange="wmPh(this,\'Előtte\')"></label><button class="wb" data-rec="'+j.id+'" onclick="vRec(\''+j.id+'\')"></button><div data-vn="'+j.id+'"></div><label class="wb">📷 Fotó utána<input type="file" accept="image/*" capture="environment" hidden onchange="wmPh(this,\'Utána\')"></label>'
+ +'<button class="wb'+(dn?'':' go')+'" onclick="jd(\''+j.id+'\');wmDraw()">'+(dn?'Újranyitás':'✓ Kész')+'</button>'+(ph?'<a class="wb" href="sms:'+ph+'?&body='+encodeURIComponent(msg)+'">💬 Üzenet az ügyfélnek</a>':'')+(ph?'':'<p class="mut">A híváshoz és üzenethez adj meg telefonszámot a munkánál.</p>')+'</div>';recBtns();vfill()}
+window.wmDraw=wmDraw;
+window.wmOpen=function(id){WM=id;wmDraw()};
+window.wmClose=function(){if(REC&&REC.r)REC.r.stop();WM='';var o=document.getElementById('wm');if(o)o.remove();render()};
+window.wmPh=function(el,tag){var f=el.files[0],j=WM;if(!f)return;toast('Fotó mentése…');phShrink(f).then(function(d){var id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);return phPut({id:id,j:j,g:tag,t:Date.now(),d:d}).then(function(){phQ(id,'u');toast(tag+' fotó mentve')})}).catch(function(){toast('A fotó mentése nem sikerült')})};
+var _jr=jr;jr=function(j){var h=_jr.apply(this,arguments);if(PM)return h;var x='<div style="display:flex;gap:6px;margin-top:8px"><button class="sm" style="flex:1" onclick="wmOpen(\''+j.id+'\')">▶ Munkamód</button><button class="sm" style="flex:1" data-rec="'+j.id+'" onclick="vRec(\''+j.id+'\')">🎙 Hangjegyzet</button></div><div data-vn="'+j.id+'"></div>';var i=h.lastIndexOf('</div>');return h.slice(0,i)+x+h.slice(i)};
+var _r=render;render=function(){var v=_r.apply(this,arguments);try{vfill();recBtns()}catch(e){}return v};
+try{render()}catch(e){}
+})();
 </script></body></html>
